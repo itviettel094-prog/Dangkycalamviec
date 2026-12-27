@@ -132,6 +132,15 @@
     /* Nới rộng bảng lịch sử, hạn chế xuống dòng */
     #tabLichSu .card { max-width: 800px; }
     #bangLichSu th, #bangLichSu td { white-space: nowrap; }
+    #thanhLoc { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center; margin-bottom:12px; }
+    .loc-ngay { display:flex; flex-wrap:nowrap; align-items:center; gap:6px; white-space:nowrap; max-width:100%; }
+    .loc-ngay input { width:130px; min-width:0; height:28px; box-sizing:border-box; font-size:12px; }
+    #thanhLoc button { height:28px; padding:0 12px; font-size:12px; }
+
+    /* Nút gửi ảnh và ảnh bảng */
+    #ketQuaCopy button { display:block; margin:0 auto 20px auto; }
+    #ketQuaCopy img { display:block; margin:0 auto 16px auto; }
+
   </style>
 </head>
 <body>
@@ -174,11 +183,13 @@
   <!-- TAB LỊCH SỬ -->
   <div id="tabLichSu" class="tab-content">
     <div class="card">
-      <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center; margin-bottom:12px;">
-  Từ <input type="date" id="tuNgay" onchange="locBang()">
-  đến <input type="date" id="denNgay" onchange="locBang()">
-  <button onclick="copyBang()">Copy bảng</button>
-</div>
+      <div id="thanhLoc">
+        <div class="loc-ngay">
+          Từ <input type="date" id="tuNgay" onchange="locBang()">
+          đến <input type="date" id="denNgay" onchange="locBang()">
+        </div>
+        <button onclick="copyBang()">Copy bảng</button>
+      </div>
 <div id="ketQuaCopy"></div>
 <div id="trangThaiLichSu">Đang tải lịch sử...</div>
       <div style="overflow-x:auto;">
@@ -480,7 +491,7 @@
         bang.push(Array.from(tr.cells).slice(1).map(function (o) { return o.textContent; }));
       });
 
-      const canvas = document.createElement('canvas');
+      const tu = document.getElementById('tuNgay').value; const den = document.getElementById('denNgay').value; const tuChu = tu ? tu.split('-').reverse().join('/') : dong[0].cells[3].textContent; const denChu = den ? den.split('-').reverse().join('/') : dong[dong.length - 1].cells[3].textContent; const caoTieuDe = 60; const canvas = document.createElement('canvas');
       let ctx = canvas.getContext('2d');
       ctx.font = 'bold 14px Arial';
       const rong = bang[0].map(function (_, i) {
@@ -490,20 +501,20 @@
       const cao = 30;
 
       canvas.width = (tong + 2) * 2;
-      canvas.height = (bang.length * cao + 2) * 2;
+      canvas.height = (caoTieuDe + bang.length * cao + 2) * 2;
       ctx = canvas.getContext('2d');
       ctx.scale(2, 2);
       ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, tong + 2, bang.length * cao + 2);
+      ctx.fillRect(0, 0, tong + 2, caoTieuDe + bang.length * cao + 2);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.strokeStyle = '#999';
+      ctx.strokeStyle = '#999'; ctx.fillStyle = '#1e7e34'; ctx.font = 'bold 18px Arial'; ctx.fillText('LỊCH LÀM VIỆC', tong / 2, 20); ctx.font = '14px Arial'; ctx.fillText('Từ ngày ' + tuChu + ' đến ngày ' + denChu, tong / 2, 43);
 
       bang.forEach(function (hang, r) {
         let x = 1;
         hang.forEach(function (chu, c) {
-          const y = r * cao + 1;
-          if (r === 0) { ctx.fillStyle = '#c8e6c9'; ctx.fillRect(x, y, rong[c], cao); }
+          const y = caoTieuDe + r * cao + 1;
+          ctx.fillStyle = r === 0 ? '#c8e6c9' : (r % 2 === 0 ? '#e8f5e9' : '#fff'); ctx.fillRect(x, y, rong[c], cao);
           ctx.strokeRect(x, y, rong[c], cao);
           ctx.fillStyle = '#1e7e34';
           ctx.font = (r === 0 ? 'bold ' : '') + '14px Arial';
