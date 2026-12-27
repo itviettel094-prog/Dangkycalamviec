@@ -760,5 +760,111 @@ function veBangThayDoi(ctx, ds, tong, y0) {
   });
 }
 </script>
+<script>
+function layThayDoi(cacDong) {
+  const MUC = ['Họ tên', 'Cửa hàng', 'Ngày', 'Ca', 'Giờ bắt đầu', 'Giờ kết thúc', 'Người thay thế'];
+  const ds = [];
+  cacDong.forEach(function (tr) {
+    const doi = {};
+    const re = /(Họ tên|Cửa hàng|Ngày|Ca|Giờ bắt đầu|Giờ kết thúc|Người thay thế): cũ "(.*?)" sang mới "(.*?)"(?=; |\n|$)/g;
+    let m;
+    while ((m = re.exec(tr.dataset.ghiChu || ''))) {
+      if (!doi[m[1]]) doi[m[1]] = { cu: m[2], moi: m[3] };
+      else doi[m[1]].moi = m[3];
+    }
+    Object.keys(doi).forEach(function (k) { if (doi[k].cu === doi[k].moi) delete doi[k]; });
+    if (Object.keys(doi).length) ds.push({ ten: tr.cells[1].textContent, ngay: tr.cells[3].textContent, doi: doi });
+  });
+  const cot = MUC.filter(function (k) { return ds.some(function (d) { return d.doi[k]; }); });
+  COT_TD.splice(0, COT_TD.length, 'Họ tên', 'Ngày');
+  cot.forEach(function (k) { COT_TD.push(k); });
+  return ds.map(function (d) {
+    return [d.ten, d.ngay].concat(cot.map(function (k) { return d.doi[k] || '–'; }));
+  });
+}
+
+function hienGhiChu() {
+  let hop = document.getElementById('ghiChuSua');
+  if (!hop) {
+    hop = document.createElement('div');
+    hop.id = 'ghiChuSua';
+    document.getElementById('bangLichSu').parentNode.insertAdjacentElement('afterend', hop);
+  }
+  hop.innerHTML = '';
+  const ds = layThayDoi(Array.from(document.querySelectorAll('#bangLichSuBody tr'))
+    .filter(function (tr) { return tr.style.display !== 'none'; }));
+  if (!ds.length) return;
+  const tieuDe = document.createElement('p');
+  tieuDe.textContent = '* Thông tin thay đổi';
+  tieuDe.style.fontWeight = 'bold';
+  const bang = document.createElement('table');
+  [COT_TD].concat(ds).forEach(function (hang, r) {
+    const tr = bang.insertRow();
+    hang.forEach(function (gt) {
+      const o = document.createElement(r ? 'td' : 'th');
+      if (typeof gt === 'string') o.textContent = gt;
+      else {
+        const cu = document.createElement('s'), moi = document.createElement('b');
+        cu.textContent = gt.cu; cu.style.color = '#888';
+        moi.textContent = gt.moi; moi.style.color = '#c5221f';
+        o.append(cu, ' → ', moi);
+      }
+      tr.appendChild(o);
+    });
+  });
+  hop.append(tieuDe, bang);
+}
+
+function veBangThayDoi(ctx, ds, tong, y0) {
+  const cao = 28, bang = [COT_TD].concat(ds);
+  if (!ctx) return 44 + bang.length * cao;
+  ctx.font = 'bold 13px Arial';
+  const rong = COT_TD.map(function (_, i) {
+    return Math.max.apply(null, bang.map(function (h) {
+      const g = h[i];
+      return ctx.measureText(typeof g === 'string' ? g : g.cu + ' → ' + g.moi).width;
+    })) + 20;
+  });
+  const tile = tong / rong.reduce(function (a, b) { return a + b; }, 0);
+  const co = Math.min(13, 13 * tile) + 'px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#8b0000';
+  ctx.font = 'bold 14px Arial';
+  ctx.fillText('* Thông tin thay đổi', tong / 2, y0 + 22);
+  ctx.strokeStyle = '#c99';
+  bang.forEach(function (hang, r) {
+    let x = 1;
+    const y = y0 + 36 + r * cao, giua = y + cao / 2;
+    hang.forEach(function (g, c) {
+      const w = rong[c] * tile;
+      ctx.fillStyle = r ? '#fff' : '#f4b6b6';
+      ctx.fillRect(x, y, w, cao);
+      ctx.strokeRect(x, y, w, cao);
+      if (typeof g === 'string') {
+        ctx.textAlign = 'center';
+        ctx.font = (r ? '' : 'bold ') + co;
+        ctx.fillStyle = r ? '#333' : '#8b0000';
+        ctx.fillText(g, x + w / 2, giua);
+      } else {
+        ctx.textAlign = 'left';
+        ctx.font = co;
+        const a = ctx.measureText(g.cu).width, b = ctx.measureText(' → ').width;
+        ctx.font = 'bold ' + co;
+        let bd = x + (w - a - b - ctx.measureText(g.moi).width) / 2;
+        ctx.font = co;
+        ctx.fillStyle = '#888';
+        ctx.fillText(g.cu, bd, giua);
+        ctx.fillRect(bd, giua, a, 1);
+        ctx.fillText(' → ', bd + a, giua);
+        ctx.font = 'bold ' + co;
+        ctx.fillStyle = '#c5221f';
+        ctx.fillText(g.moi, bd + a + b, giua);
+      }
+      x += w;
+    });
+  });
+  ctx.textAlign = 'center';
+}
+</script>
 </body>
 </html>
