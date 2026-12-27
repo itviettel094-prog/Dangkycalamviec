@@ -528,14 +528,14 @@ function khoiTao(cfg) {
         return Math.ceil(Math.max.apply(null, bang.map(function (h) { return ctx.measureText(h[i]).width; }))) + 20;
       });
       const tong = rong.reduce(function (a, b) { return a + b; }, 0);
-      const cao = 30;
+      const cao = 30; const ghi = []; ctx.font = '14px Arial'; dong.forEach(function (tr) { (tr.dataset.ghiChu || '').split('\n').forEach(function (d) { if (!d) return; let s = '-'; d.split(' ').forEach(function (w) { if (ctx.measureText(s + ' ' + w).width > tong - 10) { ghi.push(s); s = '  ' + w; } else s += ' ' + w; }); ghi.push(s); }); }); const td = layThayDoi(dong); const caoGhi = td.length ? veBangThayDoi(null, td, tong, 0) : 0;
 
-      canvas.width = (tong + 2) * 2;
-      canvas.height = (caoTieuDe + bang.length * cao + 2) * 2;
+      const H = caoTieuDe + bang.length * cao + caoGhi + 2; const tl = Math.min(2, 16000 / H, Math.sqrt(16000000 / ((tong + 2) * H))); canvas.width = (tong + 2) * tl;
+      canvas.height = H * tl;
       ctx = canvas.getContext('2d');
-      ctx.scale(2, 2);
+      ctx.scale(tl, tl);
       ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, tong + 2, caoTieuDe + bang.length * cao + 2);
+      ctx.fillRect(0, 0, tong + 2, caoTieuDe + bang.length * cao + caoGhi + 2);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.strokeStyle = '#999'; ctx.fillStyle = '#1e7e34'; ctx.font = 'bold 18px Arial'; ctx.fillText('LỊCH LÀM VIỆC', tong / 2, 20); ctx.font = '14px Arial'; ctx.fillText('Từ ngày ' + tuChu + ' đến ngày ' + denChu, tong / 2, 43);
@@ -553,7 +553,7 @@ function khoiTao(cfg) {
         });
       });
 
-      const hop = document.getElementById('ketQuaCopy');
+      if (td.length) veBangThayDoi(ctx, td, tong, caoTieuDe + bang.length * cao); if (false) { let y = caoTieuDe + bang.length * cao + 20; ctx.textAlign = 'left'; ctx.fillStyle = '#8b0000'; ctx.font = 'bold 14px Arial'; ctx.fillText('* Thông tin thay đổi:', 4, y); ctx.font = '14px Arial'; ghi.forEach(function (d) { y += 22; ctx.fillText(d, 4, y); }); } const hop = document.getElementById('ketQuaCopy');
       const thongBao = document.createElement('p');
       const anh = new Image();
       anh.src = canvas.toDataURL('image/png');
@@ -679,6 +679,86 @@ function khoiTao(cfg) {
   batDau();
   document.addEventListener('visibilitychange', function () { if (!document.hidden) batDau(); });
 })();
+</script>
+<style>
+  #ghiChuSua { margin-top:16px; overflow-x:auto; }
+  #ghiChuSua table { width:100%; border-collapse:collapse; font-size:13px; }
+  #ghiChuSua th, #ghiChuSua td { border:1px solid #e0b4b4; padding:6px 8px; white-space:nowrap; }
+  #ghiChuSua th { background:#f4b6b6; color:#8b0000 !important; }
+  #ghiChuSua td.moi { color:#c5221f !important; font-weight:bold; }
+</style>
+<script>
+const COT_TD = ['Họ tên', 'Ngày', 'Mục thay đổi', 'Cũ', 'Mới'];
+
+function layThayDoi(cacDong) {
+  const kq = [];
+  cacDong.forEach(function (tr) {
+    (tr.dataset.ghiChu || '').split('\n').forEach(function (d) {
+      const p = d.match(/^(.*) \((\d[^()]*)\): (.*)$/);
+      if (!p) return;
+      const re = /([^;:"]+): cũ "(.*?)" sang mới "(.*?)"(?=; |$)/g;
+      let m;
+      while ((m = re.exec(p[3]))) kq.push([p[1], p[2], m[1].trim(), m[2], m[3]]);
+    });
+  });
+  return kq;
+}
+
+function hienGhiChu() {
+  let hop = document.getElementById('ghiChuSua');
+  if (!hop) {
+    hop = document.createElement('div');
+    hop.id = 'ghiChuSua';
+    document.getElementById('bangLichSu').parentNode.insertAdjacentElement('afterend', hop);
+  }
+  hop.innerHTML = '';
+  const ds = layThayDoi(Array.from(document.querySelectorAll('#bangLichSuBody tr'))
+    .filter(function (tr) { return tr.style.display !== 'none'; }));
+  if (!ds.length) return;
+  const tieuDe = document.createElement('p');
+  tieuDe.textContent = '* Thông tin thay đổi';
+  tieuDe.style.fontWeight = 'bold';
+  const bang = document.createElement('table');
+  [COT_TD].concat(ds).forEach(function (hang, r) {
+    const tr = bang.insertRow();
+    hang.forEach(function (chu, c) {
+      const o = document.createElement(r ? 'td' : 'th');
+      if (r && c === 4) o.className = 'moi';
+      o.textContent = chu;
+      tr.appendChild(o);
+    });
+  });
+  hop.append(tieuDe, bang);
+}
+
+// Vẽ bảng thay đổi vào ảnh, trả về chiều cao phần này
+function veBangThayDoi(ctx, ds, tong, y0) {
+  const cao = 28, bang = [COT_TD].concat(ds);
+  if (!ctx) return 44 + bang.length * cao;
+  ctx.font = 'bold 14px Arial';
+  const rong = COT_TD.map(function (_, i) {
+    return Math.max.apply(null, bang.map(function (h) { return ctx.measureText(h[i]).width; })) + 16;
+  });
+  const tile = tong / rong.reduce(function (a, b) { return a + b; }, 0);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#8b0000';
+  ctx.fillText('* Thông tin thay đổi', tong / 2, y0 + 22);
+  ctx.strokeStyle = '#c99';
+  bang.forEach(function (hang, r) {
+    let x = 1;
+    const y = y0 + 36 + r * cao;
+    hang.forEach(function (chu, c) {
+      const w = rong[c] * tile;
+      ctx.fillStyle = r ? '#fff' : '#f4b6b6';
+      ctx.fillRect(x, y, w, cao);
+      ctx.strokeRect(x, y, w, cao);
+      ctx.fillStyle = r === 0 ? '#8b0000' : c === 4 ? '#c5221f' : '#333';
+      ctx.font = (r === 0 || c === 4 ? 'bold ' : '') + '13px Arial';
+      ctx.fillText(chu, x + w / 2, y + cao / 2, w - 6);
+      x += w;
+    });
+  });
+}
 </script>
 </body>
 </html>
