@@ -178,6 +178,7 @@
   Từ <input type="date" id="tuNgay" onchange="locBang()">
   đến <input type="date" id="denNgay" onchange="locBang()">
   <button onclick="copyBang()">Copy bảng</button>
+  <button onclick="guiZalo()" style="background:#0068ff">💬 Gửi Zalo</button>
 </div>
 <div id="ketQuaCopy"></div>
 <div id="trangThaiLichSu">Đang tải lịch sử...</div>
@@ -433,6 +434,33 @@
         tr.style.display = hien ? '' : 'none';
         return hien;
       });
+    }
+
+    function guiZalo() {
+      const dong = locBang();
+      if (!dong.length) { alert('Không có dữ liệu trong khoảng ngày này'); return; }
+      function o(tr, i) { return tr.cells[i].textContent; }
+      function khoa(tr) { return o(tr, 3).split('/').reverse().join('') + o(tr, 5) + o(tr, 1); }
+      dong.sort(function (a, b) { return khoa(a).localeCompare(khoa(b)); });
+
+      let chu = 'LỊCH LÀM VIỆC';
+      let ngayTruoc = '';
+      let stt = 0;
+      dong.forEach(function (tr) {
+        if (o(tr, 3) !== ngayTruoc) { ngayTruoc = o(tr, 3); stt = 0; chu += '\n\n📅 ' + ngayTruoc; }
+        stt++;
+        chu += '\n' + stt + '. ' + o(tr, 1) + ' - ' + o(tr, 2) + ' - ' + o(tr, 4);
+        if (o(tr, 5)) chu += ' (' + o(tr, 5) + ' - ' + o(tr, 6) + ')';
+        if (o(tr, 7)) chu += ': ' + o(tr, 7);
+      });
+
+      if (window.AndroidBridge && typeof AndroidBridge.shareToZalo === 'function') {
+        AndroidBridge.shareToZalo(chu);
+      } else if (navigator.share) {
+        navigator.share({ text: chu }).catch(function () {});
+      } else {
+        navigator.clipboard.writeText(chu).then(function () { alert('Đã copy, vào Zalo dán vào nhóm.'); });
+      }
     }
 
     function copyBang() {
