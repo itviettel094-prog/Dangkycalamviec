@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đăng ký lịch làm việc hàng tuần</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #c8e6c9;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+    }
+    .card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px 24px;
+      max-width: 640px;
+      margin: 0 auto 16px auto;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+      text-align: center;
+    }
+    h1 { font-size: 22px; margin: 0 0 4px 0; }
+    .required { color: #d93025; }
+    label { font-weight: bold; display: block; margin-bottom: 8px; text-align: center; }
+    input[type=text], select {
+      width: 100%;
+      max-width: 300px;
+      padding: 8px;
+      font-size: 14px;
+      border: none;
+      border-bottom: 1px solid #ccc;
+      box-sizing: border-box;
+      margin: 0 auto 4px auto;
+      display: block;
+      text-align: center;
+    }
+    .hang-doi {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .hang-doi > div { flex: 1; min-width: 200px; max-width: 280px; }
+    .muc {
+      padding: 18px 0;
+      border-bottom: 1px solid #eee;
+    }
+    .muc:last-child { border-bottom: none; }
+    .muc-tieu-de {
+      font-weight: bold;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .tabs {
+      max-width: 640px;
+      margin: 0 auto 16px auto;
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+    .tab-btn {
+      background: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-weight: bold;
+      color: #555;
+    }
+    .tab-btn.active { background: #34a853; color: #fff; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .ngay-block {
+      border-bottom: 1px solid #eee;
+      padding: 14px 0;
+    }
+    .ngay-block:last-child { border-bottom: none; }
+    .ngay-title { font-weight: bold; margin-bottom: 8px; text-align: center; }
+    .ca-dropdown {
+      max-width: 180px;
+      margin: 0 auto 8px auto;
+    }
+    .gio-khung {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-weight: normal;
+      font-size: 14px;
+      color: #333;
+    }
+    .gio-khung.hien { display: flex; }
+    .gio-input {
+      width: 60px;
+      border-bottom: 1px solid #ccc;
+      border-top: none; border-left: none; border-right: none;
+      padding: 4px;
+      text-align: center;
+    }
+    button {
+      background: #34a853;
+      color: white;
+      border: none;
+      padding: 10px 28px;
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:disabled { background: #999; cursor: not-allowed; }
+    #thongBao { max-width: 640px; margin: 0 auto; text-align: center; font-weight: bold; }
+    table.lich-su { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.lich-su th, table.lich-su td {
+      border-bottom: 1px solid #eee;
+      padding: 8px 6px;
+      text-align: center;
+    }
+    table.lich-su th { color: #555; }
+    #trangThaiLichSu { color: #777; font-size: 14px; }
+      /* Chữ màu xanh lá */
+    body, h1, label, div:not(#thongBao), span:not(.required),
+    select, option, input, th, td, .tab-btn:not(.active) {
+      color: #1e7e34 !important;
+    }
+
+    /* Ẩn cột Thời gian gửi */
+    #bangLichSu th:first-child,
+    #bangLichSu td:first-child { display: none; }
+
+    /* Nới rộng bảng lịch sử, hạn chế xuống dòng */
+    #tabLichSu .card { max-width: 800px; }
+    #bangLichSu th, #bangLichSu td { white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tabDangKyBtn" onclick="hienTab('dangKy')">Đăng ký</button>
+    <button class="tab-btn" id="tabLichSuBtn" onclick="hienTab('lichSu')">Lịch sử đăng ký</button>
+  </div>
+
+  <!-- TAB ĐĂNG KÝ -->
+  <div id="tabDangKy" class="tab-content active">
+    <div class="card">
+      <h1>Đăng ký lịch làm việc hàng tuần</h1>
+
+      <div class="muc">
+        <div class="hang-doi">
+          <div>
+            <label>Họ và tên <span class="required">*</span></label>
+            <select id="hoTen"></select>
+          </div>
+          <div>
+            <label>Chọn cửa hàng <span class="required">*</span></label>
+            <select id="cuaHang"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="muc">
+        <div class="muc-tieu-de">Chọn ngày, ca làm và giờ cụ thể <span class="required">*</span></div>
+        <div id="dsNgay"></div>
+      </div>
+
+      <div class="muc" style="border-bottom:none;">
+        <button id="btnGui" onclick="guiForm()">Gửi</button>
+        <div id="thongBao" style="margin-top:12px; font-weight:bold; display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB LỊCH SỬ -->
+  <div id="tabLichSu" class="tab-content">
+    <div class="card">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center; margin-bottom:12px;">
+  Từ <input type="date" id="tuNgay" onchange="locBang()">
+  đến <input type="date" id="denNgay" onchange="locBang()">
+  <button onclick="copyBang()">Copy bảng</button>
+</div>
+<div id="ketQuaCopy"></div>
+<div id="trangThaiLichSu">Đang tải lịch sử...</div>
+      <div style="overflow-x:auto;">
+        <table class="lich-su" id="bangLichSu" style="display:none;">
+          <thead>
+            <tr>
+              <th>Thời gian gửi</th><th>Họ tên</th><th>Cửa hàng</th>
+              <th>Ngày</th><th>Ca</th><th>Giờ bắt đầu</th><th>Giờ kết thúc</th><th>Người thay thế</th>
+            </tr>
+          </thead>
+          <tbody id="bangLichSuBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'DÁN_LINK_EXEC_VÀO_ĐÂY';
+
+    function taoRun(ok, loi) {
+      function goi(ham, thamSo) {
+        fetch(API_URL, { method: 'POST', body: JSON.stringify({ ham: ham, thamSo: thamSo }) })
+          .then(function (r) { return r.json(); })
+          .then(function (kq) {
+            if (!kq.ok) throw new Error(kq.loi);
+            if (ok) ok(kq.data);
+          })
+          .catch(function (err) {
+            if (loi) loi(err); else alert('Lỗi: ' + err.message);
+          });
+      }
+      return {
+        withSuccessHandler: function (f) { return taoRun(f, loi); },
+        withFailureHandler: function (f) { return taoRun(ok, f); },
+        getCauHinh: function () { goi('getCauHinh'); },
+        luuDangKy: function (d) { goi('luuDangKy', d); },
+        layDaDangKyTheoNguoi: function (t) { goi('layDaDangKyTheoNguoi', t); },
+        layLichSu: function () { goi('layLichSu'); }
+      };
+    }
+    const google = { script: { get run() { return taoRun(); } } };
+
+    google.script.run.withSuccessHandler(khoiTao).getCauHinh();
+
+    function hienTab(ten) {
+      document.getElementById('tabDangKy').classList.toggle('active', ten === 'dangKy');
+      document.getElementById('tabLichSu').classList.toggle('active', ten === 'lichSu');
+      document.getElementById('tabDangKyBtn').classList.toggle('active', ten === 'dangKy');
+      document.getElementById('tabLichSuBtn').classList.toggle('active', ten === 'lichSu');
+      if (ten === 'lichSu') taiLichSu();
+    }
+
+    function taiLichSu() {
+      document.getElementById('trangThaiLichSu').style.display = 'block';
+      document.getElementById('trangThaiLichSu').textContent = 'Đang tải lịch sử...';
+      document.getElementById('bangLichSu').style.display = 'none';
+
+      google.script.run
+        .withSuccessHandler(function (ds) {
+          const tbody = document.getElementById('bangLichSuBody');
+          tbody.innerHTML = '';
+          if (ds.length === 0) {
+            document.getElementById('trangThaiLichSu').textContent = 'Chưa có đăng ký nào.';
+            return;
+          }
+          ds.forEach(function (dong) {
+            const tr = document.createElement('tr');
+            tr.innerHTML =
+              '<td>' + dong.thoiGianGui + '</td>' +
+              '<td>' + dong.hoTen + '</td>' +
+              '<td>' + dong.cuaHang + '</td>' +
+              '<td>' + dong.ngay + '</td>' +
+              '<td>' + dong.ca + '</td>' +
+              '<td>' + dong.gioBatDau + '</td>' +
+              '<td>' + dong.gioKetThuc + '</td>' +
+              '<td>' + (dong.nguoiThayThe || '') + '</td>';
+            tbody.appendChild(tr);
+          });
+          document.getElementById('trangThaiLichSu').style.display = 'none';
+          document.getElementById('bangLichSu').style.display = 'table';
+        })
+        .withFailureHandler(function (err) {
+          document.getElementById('trangThaiLichSu').textContent = 'Lỗi tải lịch sử: ' + err.message;
+        })
+        .layLichSu();
+    }
+
+    function khoiTao(cfg) {
+      const selectCH = document.getElementById('cuaHang');
+      cfg.cuaHang.forEach(function (ten) {
+        const opt = document.createElement('option');
+        opt.value = ten; opt.textContent = ten;
+        selectCH.appendChild(opt);
+      });
+
+      const selectHoTen = document.getElementById('hoTen');
+      (cfg.hoTen || []).forEach(function (ten) {
+        const opt = document.createElement('option');
+        opt.value = ten; opt.textContent = ten;
+        selectHoTen.appendChild(opt);
+      });
+      selectHoTen.addEventListener('change', capNhatNgayDaDangKy);
+
+      const container = document.getElementById('dsNgay');
+      cfg.ngay.forEach(function (ngay) {
+        const khoi = document.createElement('div');
+        khoi.className = 'ngay-block';
+        khoi.dataset.ngay = ngay;
+        khoi.innerHTML =
+          '<div class="ngay-title">' + ngay + '</div>' +
+          '<select class="ca-dropdown">' +
+            '<option value="" selected>-- Chọn --</option>' +
+            '<option value="Ca sáng">Ca sáng</option>' +
+            '<option value="Ca chiều">Ca chiều</option>' +
+            '<option value="Đẩy người thay thế">Đẩy người thay thế</option>' +
+          '</select>' +
+          '<span class="gio-khung gio-sang">' +
+            'Từ <input type="text" class="gio-input gio-sang-batdau" value="07:00">' +
+            'đến <input type="text" class="gio-input gio-sang-ketthuc" value="12:00">' +
+          '</span>' +
+          '<span class="gio-khung gio-chieu">' +
+            'Từ <input type="text" class="gio-input gio-chieu-batdau" value="13:00">' +
+            'đến <input type="text" class="gio-input gio-chieu-ketthuc" value="18:00">' +
+          '</span>' +
+          '<span class="gio-khung thay-the">' +
+            'Người thay thế: <input type="text" class="gio-input nguoi-thay-the" style="width:140px" placeholder="Nhập tên...">' +
+          '</span>';
+        container.appendChild(khoi);
+
+        khoi.querySelector('.ca-dropdown').addEventListener('change', function (e) {
+          khoi.querySelector('.gio-sang').classList.toggle('hien', e.target.value === 'Ca sáng');
+          khoi.querySelector('.gio-chieu').classList.toggle('hien', e.target.value === 'Ca chiều');
+          khoi.querySelector('.thay-the').classList.toggle('hien', e.target.value === 'Đẩy người thay thế');
+        });
+      });
+    }
+
+    function capNhatNgayDaDangKy() {
+      const hoTen = document.getElementById('hoTen').value;
+
+      // Trước tiên, mở lại tất cả các ngày (trường hợp đổi tên khác)
+      document.querySelectorAll('#dsNgay .ngay-block').forEach(function (khoi) {
+        khoi.querySelector('.ca-dropdown').disabled = false;
+        khoi.querySelector('.ca-dropdown').style.display = '';
+        const ghiChu = khoi.querySelector('.ghi-chu-da-dang-ky');
+        if (ghiChu) ghiChu.remove();
+      });
+
+      if (!hoTen) return;
+
+      google.script.run
+        .withSuccessHandler(function (danhSach) {
+          danhSach.forEach(function (muc) {
+            const khoi = document.querySelector('#dsNgay .ngay-block[data-ngay="' + muc.ngay + '"]');
+            if (!khoi) return;
+            const dropdown = khoi.querySelector('.ca-dropdown');
+            dropdown.value = '';
+            dropdown.disabled = true;
+            dropdown.style.display = 'none';
+            khoi.querySelector('.gio-sang').classList.remove('hien');
+            khoi.querySelector('.gio-chieu').classList.remove('hien');
+            khoi.querySelector('.thay-the').classList.remove('hien');
+
+            const ghiChu = document.createElement('div');
+            ghiChu.className = 'ghi-chu-da-dang-ky';
+            ghiChu.style.color = '#888';
+            ghiChu.style.fontSize = '13px';
+            ghiChu.textContent = 'Đã đăng ký: ' + muc.ca + ' (' + muc.cuaHang + ')';
+            dropdown.insertAdjacentElement('afterend', ghiChu);
+          });
+        })
+        .layDaDangKyTheoNguoi(hoTen);
+    }
+
+    function guiForm() {
+      const hoTen = document.getElementById('hoTen').value.trim();
+      const cuaHang = document.getElementById('cuaHang').value;
+
+      if (!hoTen) { alert('Vui lòng nhập họ và tên'); return; }
+
+      const caLamViec = [];
+      let thieuNguoiThayThe = null;
+      document.querySelectorAll('#dsNgay .ngay-block').forEach(function (khoi) {
+        const ngay = khoi.dataset.ngay;
+        const caChon = khoi.querySelector('.ca-dropdown').value;
+
+        if (caChon === 'Ca sáng') {
+          caLamViec.push({
+            ngay: ngay, ca: 'Ca sáng',
+            gioBatDau: khoi.querySelector('.gio-sang-batdau').value,
+            gioKetThuc: khoi.querySelector('.gio-sang-ketthuc').value
+          });
+        } else if (caChon === 'Ca chiều') {
+          caLamViec.push({
+            ngay: ngay, ca: 'Ca chiều',
+            gioBatDau: khoi.querySelector('.gio-chieu-batdau').value,
+            gioKetThuc: khoi.querySelector('.gio-chieu-ketthuc').value
+          });
+        } else if (caChon === 'Đẩy người thay thế') {
+          const nguoiThayThe = khoi.querySelector('.nguoi-thay-the').value.trim();
+          if (!nguoiThayThe) {
+            thieuNguoiThayThe = ngay;
+          }
+          caLamViec.push({
+            ngay: ngay, ca: 'Đẩy người thay thế',
+            gioBatDau: '', gioKetThuc: '',
+            nguoiThayThe: nguoiThayThe
+          });
+        }
+      });
+
+      if (caLamViec.length === 0) {
+        alert('Vui lòng chọn ít nhất 1 ca làm việc');
+        return;
+      }
+
+      if (thieuNguoiThayThe) {
+        alert('Vui lòng nhập tên người thay thế cho ngày ' + thieuNguoiThayThe);
+        return;
+      }
+
+      document.getElementById('btnGui').disabled = true;
+      google.script.run
+        .withSuccessHandler(function () {
+          document.getElementById('btnGui').disabled = false;
+          document.getElementById('thongBao').style.display = 'block';
+          document.getElementById('thongBao').textContent = 'Đã gửi đăng ký thành công. Cảm ơn bạn!';
+          document.getElementById('thongBao').style.color = '#34a853';
+        })
+        .withFailureHandler(function (err) {
+          document.getElementById('btnGui').disabled = false;
+          document.getElementById('thongBao').style.display = 'block';
+          document.getElementById('thongBao').textContent = err.message;
+          document.getElementById('thongBao').style.color = '#d93025';
+        })
+        .luuDangKy({ hoTen: hoTen, cuaHang: cuaHang, caLamViec: caLamViec });
+    }
+      // Lọc theo cột Ngày, trả về các dòng được chọn
+    function locBang() {
+      const tu = document.getElementById('tuNgay').value;
+      const den = document.getElementById('denNgay').value;
+      document.getElementById('ketQuaCopy').innerHTML = '';
+      return Array.from(document.querySelectorAll('#bangLichSuBody tr')).filter(function (tr) {
+        const ngay = tr.cells[3].textContent.split('/').reverse().join('-');
+        const hien = (!tu || ngay >= tu) && (!den || ngay <= den);
+        tr.style.display = hien ? '' : 'none';
+        return hien;
+      });
+    }
+
+    function copyBang() {
+      const dong = locBang();
+      if (!dong.length) { alert('Không có dữ liệu trong khoảng ngày này'); return; }
+
+      // Sắp theo ngày, giờ, tên
+      function khoa(tr) {
+        return tr.cells[3].textContent.split('/').reverse().join('') + tr.cells[5].textContent + tr.cells[1].textContent;
+      }
+      dong.sort(function (a, b) { return khoa(a).localeCompare(khoa(b)); });
+
+      const bang = [['Họ tên', 'Cửa hàng', 'Ngày', 'Ca', 'Bắt đầu', 'Kết thúc', 'Người thay thế']];
+      dong.forEach(function (tr) {
+        bang.push(Array.from(tr.cells).slice(1).map(function (o) { return o.textContent; }));
+      });
+
+      const canvas = document.createElement('canvas');
+      let ctx = canvas.getContext('2d');
+      ctx.font = 'bold 14px Arial';
+      const rong = bang[0].map(function (_, i) {
+        return Math.ceil(Math.max.apply(null, bang.map(function (h) { return ctx.measureText(h[i]).width; }))) + 20;
+      });
+      const tong = rong.reduce(function (a, b) { return a + b; }, 0);
+      const cao = 30;
+
+      canvas.width = (tong + 2) * 2;
+      canvas.height = (bang.length * cao + 2) * 2;
+      ctx = canvas.getContext('2d');
+      ctx.scale(2, 2);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, tong + 2, bang.length * cao + 2);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.strokeStyle = '#999';
+
+      bang.forEach(function (hang, r) {
+        let x = 1;
+        hang.forEach(function (chu, c) {
+          const y = r * cao + 1;
+          if (r === 0) { ctx.fillStyle = '#c8e6c9'; ctx.fillRect(x, y, rong[c], cao); }
+          ctx.strokeRect(x, y, rong[c], cao);
+          ctx.fillStyle = '#1e7e34';
+          ctx.font = (r === 0 ? 'bold ' : '') + '14px Arial';
+          ctx.fillText(chu, x + rong[c] / 2, y + cao / 2);
+          x += rong[c];
+        });
+      });
+
+      const hop = document.getElementById('ketQuaCopy');
+      const thongBao = document.createElement('p');
+      const anh = new Image();
+      anh.src = canvas.toDataURL('image/png');
+      anh.style.maxWidth = '100%';
+      hop.appendChild(thongBao);
+      hop.appendChild(anh);
+
+      function loi() {
+        thongBao.textContent = 'Chưa tự copy được. Bấm chuột phải (hoặc nhấn giữ) vào ảnh dưới rồi chọn Sao chép.';
+      }
+      try {
+        canvas.toBlob(function (blob) {
+          navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+            .then(function () { thongBao.textContent = 'Đã copy! Vào Zalo nhấn Ctrl+V.'; })
+            .catch(loi);
+        });
+      } catch (e) { loi(); }
+    }
+  </script>
+
+</body>
+</html>
