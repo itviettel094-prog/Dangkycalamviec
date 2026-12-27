@@ -260,7 +260,7 @@
             document.getElementById('trangThaiLichSu').textContent = 'Chưa có đăng ký nào.';
             return;
           }
-          ds.forEach(function (dong) {
+          ds.forEach(function (dong) { Object.keys(dong).forEach(function (k) { dong[k] = String(dong[k]).replace(/&/g, '&amp;').replace(/</g, '&lt;'); });
             const tr = document.createElement('tr');
             tr.innerHTML =
               '<td>' + dong.thoiGianGui + '</td>' +
@@ -271,7 +271,7 @@
               '<td>' + dong.gioBatDau + '</td>' +
               '<td>' + dong.gioKetThuc + '</td>' +
               '<td>' + (dong.nguoiThayThe || '') + '</td>';
-            tbody.appendChild(tr);
+            tr.dataset.dong = dong.dong; tbody.appendChild(tr);
           });
           document.getElementById('trangThaiLichSu').style.display = 'none';
           document.getElementById('bangLichSu').style.display = 'table';
@@ -557,6 +557,96 @@
       } catch (e) { loi(); }
     }
   </script>
+<script>
+(function () {
+  var CID = '136393256935-ccl6rjnubbvo2e2gouf1j5pc4jnvg5sr.apps.googleusercontent.com';
+  var token = '', admin = false, dangChon = null;
 
+  function goi(ham, thamSo) {
+    return fetch(API_URL, { method: 'POST', body: JSON.stringify({ ham: ham, thamSo: thamSo }) })
+      .then(function (r) { return r.json(); })
+      .then(function (kq) { if (!kq.ok) throw new Error(kq.loi); return kq.data; });
+  }
+  function conHan(t) {
+    try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000 > Date.now() + 60000; }
+    catch (e) { return false; }
+  }
+  function xacThuc(t) {
+    token = t;
+    goi('kiemTraAdmin', { idToken: t }).then(function (ok) { admin = ok; }).catch(function () {});
+  }
+  function tuDangNhap() {
+    var t = localStorage.getItem('gid_token');
+    if (t && conHan(t)) { xacThuc(t); return; }
+    var s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.onload = function () {
+      google_gsi().initialize({ client_id: CID, auto_select: true, callback: function (r) {
+        localStorage.setItem('gid_token', r.credential);
+        xacThuc(r.credential);
+      } });
+      google_gsi().prompt();
+    };
+    document.head.appendChild(s);
+  }
+  // Trang đã có biến "google" riêng nên lấy thư viện đăng nhập qua window
+  function google_gsi() { return window.google.accounts.id; }
+
+  var hop = document.createElement('div');
+  hop.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99;overflow:auto;padding:16px';
+  hop.innerHTML = '<div class="card" style="max-width:340px">'
+    + '<h1>Sửa đăng ký</h1>'
+    + 'Họ tên<select id="sHoTen"></select>Cửa hàng<select id="sCuaHang"></select>'
+    + 'Ngày<input type="text" id="sNgay">'
+    + 'Ca<select id="sCa"><option>Ca sáng</option><option>Ca chiều</option><option>Đẩy người thay thế</option></select>'
+    + 'Giờ bắt đầu<input type="text" id="sBatDau">Giờ kết thúc<input type="text" id="sKetThuc">'
+    + 'Người thay thế<input type="text" id="sThayThe">'
+    + '<div style="display:flex;gap:8px;justify-content:center;margin-top:12px">'
+    + '<button id="sLuu">Lưu</button><button id="sXoa" style="background:#d93025">Xóa</button><button id="sDong" style="background:#888">Đóng</button>'
+    + '</div></div>';
+  document.body.appendChild(hop);
+
+  function $(id) { return document.getElementById(id); }
+  function datChon(id, nguon, giaTri) {
+    $(id).innerHTML = $(nguon).innerHTML;
+    $(id).value = giaTri;
+    if ($(id).value !== giaTri) { $(id).add(new Option(giaTri, giaTri)); $(id).value = giaTri; }
+  }
+
+  $('bangLichSuBody').addEventListener('click', function (e) {
+    var tr = e.target.closest('tr');
+    if (!admin || !tr) return;
+    var o = function (i) { return tr.cells[i].textContent; };
+    dangChon = { dong: Number(tr.dataset.dong), cu: { hoTen: o(1), ngay: o(3) } };
+    datChon('sHoTen', 'hoTen', o(1));
+    datChon('sCuaHang', 'cuaHang', o(2));
+    $('sNgay').value = o(3); $('sCa').value = o(4);
+    $('sBatDau').value = o(5); $('sKetThuc').value = o(6); $('sThayThe').value = o(7);
+    hop.style.display = 'block';
+  });
+
+  function thucHien(ham, them) {
+    var d = Object.assign({ idToken: token }, dangChon, them);
+    $('sLuu').disabled = $('sXoa').disabled = true;
+    goi(ham, d)
+      .then(function () { hop.style.display = 'none'; $('ketQuaCopy').innerHTML = ''; taiLichSu(); })
+      .catch(function (err) { alert(err.message); })
+      .then(function () { $('sLuu').disabled = $('sXoa').disabled = false; });
+  }
+  $('sLuu').onclick = function () {
+    thucHien('suaDangKy', { moi: {
+      hoTen: $('sHoTen').value, cuaHang: $('sCuaHang').value, ngay: $('sNgay').value, ca: $('sCa').value,
+      gioBatDau: $('sBatDau').value, gioKetThuc: $('sKetThuc').value, nguoiThayThe: $('sThayThe').value
+    } });
+  };
+  $('sXoa').onclick = function () { if (confirm('Xóa đăng ký này?')) thucHien('xoaDangKy'); };
+  $('sDong').onclick = function () { hop.style.display = 'none'; };
+
+  var daChay = false;
+  function batDau() { if (!daChay) { daChay = true; tuDangNhap(); } }
+  $('tabLichSuBtn').addEventListener('click', batDau);
+  if (location.hash.indexOf('#ls') === 0) batDau();
+})();
+</script>
 </body>
 </html>
