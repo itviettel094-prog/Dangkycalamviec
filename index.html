@@ -522,7 +522,7 @@ function khoiTao(cfg) {
       });
 
       const tu = document.getElementById('tuNgay').value; const den = document.getElementById('denNgay').value; const tuChu = tu ? tu.split('-').reverse().join('/') : dong.map(function (tr) { return tr.cells[3].textContent.split('/').reverse().join('-'); }).sort()[0].split('-').reverse().join('/'); const denChu = den ? den.split('-').reverse().join('/') : dong.map(function (tr) { return tr.cells[3].textContent.split('/').reverse().join('-'); }).sort().pop().split('-').reverse().join('/'); const caoTieuDe = 60; const canvas = document.createElement('canvas');
-      const stt = soThuTu(dong.map(function (tr) { return tr.cells[1].textContent; })); bang.forEach(function (h, r) { h.unshift(r ? String(stt[r - 1].so) : 'STT'); }); let ctx = canvas.getContext('2d');
+      const stt = soThuTu(dong.map(function (tr) { return tr.cells[1].textContent; })); bang.forEach(function (h, r) { h.unshift(r ? String(stt[r - 1].so) : 'STT'); }); if (bang.slice(1).every(function (h) { return !h[h.length - 1].trim(); })) bang.forEach(function (h) { h.pop(); }); let ctx = canvas.getContext('2d');
       ctx.font = 'bold 14px Arial';
       const rong = bang[0].map(function (_, i) {
         return Math.ceil(Math.max.apply(null, bang.map(function (h) { return ctx.measureText(h[i]).width; }))) + 20;
@@ -970,6 +970,19 @@ hienGhiChu = function () {
   Array.from(document.querySelectorAll('#bangLichSuBody tr'))
     .filter(function (tr) { return tr.style.display !== 'none'; })
     .forEach(function (tr, i) { tr.classList.toggle('chan', i % 2 === 1); });
+};
+</script>
+<style>
+  #bangLichSu.an-thay-the th:nth-child(8), #bangLichSu.an-thay-the td:nth-child(8) { display: none; }
+</style>
+<script>
+const hienTruocAnCot = hienGhiChu;
+hienGhiChu = function () {
+  hienTruocAnCot();
+  const co = Array.from(document.querySelectorAll('#bangLichSuBody tr')).some(function (tr) {
+    return tr.style.display !== 'none' && tr.cells[7].textContent.trim();
+  });
+  document.getElementById('bangLichSu').classList.toggle('an-thay-the', !co);
 };
 </script>
 </body>
