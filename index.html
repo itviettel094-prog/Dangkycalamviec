@@ -955,5 +955,22 @@ veBangThayDoi = function (ctx, ds, tong, y0) {
   veOSTT(ctx, soThuTu(ds.map(function (h) { return h[1]; })), 1, y0 + 64, w, 28);
 };
 </script>
+<style>
+  #bangLichSu th, #bangLichSu td { border: 1px solid #a5d6a7 !important; }
+  #bangLichSu th { background: #c8e6c9; }
+  #bangLichSuBody td:first-child { vertical-align: middle; }
+</style>
+<style>
+  #bangLichSuBody tr.chan:not(.da-sua) td:not(:first-child) { background: #e8f5e9; }
+</style>
+<script>
+const hienTruocToMau = hienGhiChu;
+hienGhiChu = function () {
+  hienTruocToMau();
+  Array.from(document.querySelectorAll('#bangLichSuBody tr'))
+    .filter(function (tr) { return tr.style.display !== 'none'; })
+    .forEach(function (tr, i) { tr.classList.toggle('chan', i % 2 === 1); });
+};
+</script>
 </body>
 </html>
