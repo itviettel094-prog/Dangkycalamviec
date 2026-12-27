@@ -188,7 +188,7 @@
           Từ <input type="date" id="tuNgay" onchange="locBang(); hienGhiChu()">
           đến <input type="date" id="denNgay" onchange="locBang(); hienGhiChu()">
         </div>
-        <button onclick="copyBang()">Copy bảng</button>
+        <button onclick="copyBang()">Copy bảng</button> <button onclick="document.getElementById('ketQuaCopy').innerHTML = ''; taiLichSu()">🔄 Làm mới</button>
       </div>
 <div id="ketQuaCopy"></div>
 <div id="trangThaiLichSu">Đang tải lịch sử...</div>
@@ -274,7 +274,7 @@
             tr.dataset.dong = dong.dong; tr.dataset.ghiChu = dong.ghiChu.replace(/&lt;/g, '<').replace(/&amp;/g, '&'); if (dong.daSua === 'true') tr.classList.add('da-sua'); tbody.appendChild(tr);
           });
           document.getElementById('trangThaiLichSu').style.display = 'none';
-          document.getElementById('bangLichSu').style.display = 'table'; hienGhiChu();
+          document.getElementById('bangLichSu').style.display = 'table'; locBang(); hienGhiChu();
         })
         .withFailureHandler(function (err) {
           document.getElementById('trangThaiLichSu').textContent = 'Lỗi tải lịch sử: ' + err.message;
