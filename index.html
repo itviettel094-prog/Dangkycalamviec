@@ -185,8 +185,8 @@
     <div class="card">
       <div id="thanhLoc">
         <div class="loc-ngay">
-          Từ <input type="date" id="tuNgay" onchange="locBang()">
-          đến <input type="date" id="denNgay" onchange="locBang()">
+          Từ <input type="date" id="tuNgay" onchange="locBang(); hienGhiChu()">
+          đến <input type="date" id="denNgay" onchange="locBang(); hienGhiChu()">
         </div>
         <button onclick="copyBang()">Copy bảng</button>
       </div>
@@ -255,7 +255,7 @@
       may.script.run
         .withSuccessHandler(function (ds) {
           const tbody = document.getElementById('bangLichSuBody');
-          tbody.innerHTML = '';
+          tbody.innerHTML = ''; hienGhiChu();
           if (ds.length === 0) {
             document.getElementById('trangThaiLichSu').textContent = 'Chưa có đăng ký nào.';
             return;
@@ -271,10 +271,10 @@
               '<td>' + dong.gioBatDau + '</td>' +
               '<td>' + dong.gioKetThuc + '</td>' +
               '<td>' + (dong.nguoiThayThe || '') + '</td>';
-            tr.dataset.dong = dong.dong; if (dong.daSua === 'true') tr.classList.add('da-sua'); tbody.appendChild(tr);
+            tr.dataset.dong = dong.dong; tr.dataset.ghiChu = dong.ghiChu.replace(/&lt;/g, '<').replace(/&amp;/g, '&'); if (dong.daSua === 'true') tr.classList.add('da-sua'); tbody.appendChild(tr);
           });
           document.getElementById('trangThaiLichSu').style.display = 'none';
-          document.getElementById('bangLichSu').style.display = 'table';
+          document.getElementById('bangLichSu').style.display = 'table'; hienGhiChu();
         })
         .withFailureHandler(function (err) {
           document.getElementById('trangThaiLichSu').textContent = 'Lỗi tải lịch sử: ' + err.message;
@@ -282,9 +282,24 @@
         .layLichSu();
     }
 
-    function khoiTao(cfg) {
-      const selectCH = document.getElementById('cuaHang');
-      cfg.cuaHang.forEach(function (ten) {
+    
+      function hienGhiChu() {
+  let hop = document.getElementById('ghiChuSua');
+  if (!hop) {
+    hop = document.createElement('div');
+    hop.id = 'ghiChuSua';
+    hop.style.cssText = 'text-align:left;font-size:13px;margin-top:12px;white-space:pre-line';
+    hop.style.setProperty('color', '#8b0000', 'important');
+    document.getElementById('bangLichSu').parentNode.insertAdjacentElement('afterend', hop);
+  }
+  const ds = Array.from(document.querySelectorAll('#bangLichSuBody tr'))
+    .filter(function (tr) { return tr.style.display !== 'none' && tr.dataset.ghiChu; })
+    .map(function (tr) { return tr.dataset.ghiChu; });
+  hop.textContent = ds.length ? '* Thông tin thay đổi:\n- ' + ds.join('\n').split('\n').join('\n- ') : '';
+}
+
+function khoiTao(cfg) {
+      const selectCH = document.getElementById('cuaHang'); cfg.cuaHang.forEach(function (ten) {
         const opt = document.createElement('option');
         opt.value = ten; opt.textContent = ten;
         selectCH.appendChild(opt);
@@ -302,7 +317,22 @@
       cfg.ngay.forEach(function (ngay) {
         const khoi = document.createElement('div');
         khoi.className = 'ngay-block';
-        khoi.dataset.ngay = ngay;
+        khoi.dataset.ngay = ngay;function hienGhiChu() {
+  let hop = document.getElementById('ghiChuSua');
+  if (!hop) {
+    hop = document.createElement('div');
+    hop.id = 'ghiChuSua';
+    hop.style.cssText = 'text-align:left;font-size:13px;margin-top:12px;white-space:pre-line';
+    hop.style.setProperty('color', '#8b0000', 'important');
+    document.getElementById('bangLichSu').parentNode.insertAdjacentElement('afterend', hop);
+  }
+  const ds = Array.from(document.querySelectorAll('#bangLichSuBody tr'))
+    .filter(function (tr) { return tr.style.display !== 'none' && tr.dataset.ghiChu; })
+    .map(function (tr) { return tr.dataset.ghiChu; });
+  hop.textContent = ds.length ? '* Thông tin thay đổi:\n- ' + ds.join('\n').split('\n').join('\n- ') : '';
+}
+
+
         khoi.innerHTML =
           '<div class="ngay-title">' + ngay + '</div>' +
           '<select class="ca-dropdown">' +
