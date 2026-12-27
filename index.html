@@ -222,6 +222,12 @@
     const google = { script: { get run() { return taoRun(); } } };
 
     google.script.run.withSuccessHandler(khoiTao).getCauHinh();
+    if (location.hash.indexOf('#ls') === 0) {
+      const p = location.hash.split(',');
+      document.getElementById('tuNgay').value = p[1] || '';
+      document.getElementById('denNgay').value = p[2] || '';
+      hienTab('lichSu');
+    }
 
     function hienTab(ten) {
       document.getElementById('tabDangKy').classList.toggle('active', ten === 'dangKy');
@@ -430,6 +436,10 @@
     }
 
     function copyBang() {
+      if (window.AndroidBridge && typeof AndroidBridge.openExternal === 'function') {
+        AndroidBridge.openExternal(location.href.split('#')[0] + '#ls,' + document.getElementById('tuNgay').value + ',' + document.getElementById('denNgay').value);
+        return;
+      }
       const dong = locBang();
       if (!dong.length) { alert('Không có dữ liệu trong khoảng ngày này'); return; }
 
@@ -484,6 +494,20 @@
       hop.appendChild(thongBao);
       hop.appendChild(anh);
 
+      if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && navigator.canShare) {
+        const chuoi = atob(anh.src.split(',')[1]);
+        const bytes = new Uint8Array(chuoi.length);
+        for (let i = 0; i < chuoi.length; i++) bytes[i] = chuoi.charCodeAt(i);
+        const file = new File([bytes], 'lich-lam-viec.png', { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          const nut = document.createElement('button');
+          nut.textContent = '💬 Gửi ảnh qua Zalo';
+          nut.onclick = function () { navigator.share({ files: [file] }).catch(function () {}); };
+          hop.insertBefore(nut, anh);
+          thongBao.textContent = 'Bấm nút bên dưới rồi chọn Zalo.';
+          return;
+        }
+      }
       function loi() {
         thongBao.textContent = 'Chưa tự copy được. Bấm chuột phải (hoặc nhấn giữ) vào ảnh dưới rồi chọn Sao chép.';
       }
