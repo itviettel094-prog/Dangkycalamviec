@@ -512,7 +512,7 @@ function khoiTao(cfg) {
 
       // Sắp theo ngày, giờ, tên
       function khoa(tr) {
-        return tr.cells[3].textContent.split('/').reverse().join('') + tr.cells[5].textContent + tr.cells[1].textContent;
+        return '';
       }
       dong.sort(function (a, b) { return khoa(a).localeCompare(khoa(b)); });
 
@@ -521,8 +521,8 @@ function khoiTao(cfg) {
         bang.push(Array.from(tr.cells).slice(1).map(function (o) { return o.textContent; }));
       });
 
-      const tu = document.getElementById('tuNgay').value; const den = document.getElementById('denNgay').value; const tuChu = tu ? tu.split('-').reverse().join('/') : dong[0].cells[3].textContent; const denChu = den ? den.split('-').reverse().join('/') : dong[dong.length - 1].cells[3].textContent; const caoTieuDe = 60; const canvas = document.createElement('canvas');
-      let ctx = canvas.getContext('2d');
+      const tu = document.getElementById('tuNgay').value; const den = document.getElementById('denNgay').value; const tuChu = tu ? tu.split('-').reverse().join('/') : dong.map(function (tr) { return tr.cells[3].textContent.split('/').reverse().join('-'); }).sort()[0].split('-').reverse().join('/'); const denChu = den ? den.split('-').reverse().join('/') : dong.map(function (tr) { return tr.cells[3].textContent.split('/').reverse().join('-'); }).sort().pop().split('-').reverse().join('/'); const caoTieuDe = 60; const canvas = document.createElement('canvas');
+      const stt = soThuTu(dong.map(function (tr) { return tr.cells[1].textContent; })); bang.forEach(function (h, r) { h.unshift(r ? String(stt[r - 1].so) : 'STT'); }); let ctx = canvas.getContext('2d');
       ctx.font = 'bold 14px Arial';
       const rong = bang[0].map(function (_, i) {
         return Math.ceil(Math.max.apply(null, bang.map(function (h) { return ctx.measureText(h[i]).width; }))) + 20;
@@ -553,7 +553,7 @@ function khoiTao(cfg) {
         });
       });
 
-      if (td.length) veBangThayDoi(ctx, td, tong, caoTieuDe + bang.length * cao); if (false) { let y = caoTieuDe + bang.length * cao + 20; ctx.textAlign = 'left'; ctx.fillStyle = '#8b0000'; ctx.font = 'bold 14px Arial'; ctx.fillText('* Thông tin thay đổi:', 4, y); ctx.font = '14px Arial'; ghi.forEach(function (d) { y += 22; ctx.fillText(d, 4, y); }); } const hop = document.getElementById('ketQuaCopy');
+      veOSTT(ctx, stt, 1, caoTieuDe + cao + 1, rong[0], cao); if (td.length) veBangThayDoi(ctx, td, tong, caoTieuDe + bang.length * cao); if (false) { let y = caoTieuDe + bang.length * cao + 20; ctx.textAlign = 'left'; ctx.fillStyle = '#8b0000'; ctx.font = 'bold 14px Arial'; ctx.fillText('* Thông tin thay đổi:', 4, y); ctx.font = '14px Arial'; ghi.forEach(function (d) { y += 22; ctx.fillText(d, 4, y); }); } const hop = document.getElementById('ketQuaCopy');
       const thongBao = document.createElement('p');
       const anh = new Image();
       anh.src = canvas.toDataURL('image/png');
@@ -865,6 +865,95 @@ function veBangThayDoi(ctx, ds, tong, y0) {
   });
   ctx.textAlign = 'center';
 }
+</script>
+<style>
+  #bangLichSu th:first-child, #bangLichSu td:first-child { display: table-cell; }
+  #bangLichSuBody tr td:first-child { background: #fff; font-weight: bold; }
+</style>
+<script>
+function soThuTu(ten) {
+  let so = 0, dau = 0;
+  const kq = [];
+  ten.forEach(function (t, i) {
+    if (i === 0 || t !== ten[i - 1]) { so++; dau = i; kq.push({ so: so, n: 1 }); }
+    else { kq[dau].n++; kq.push({ so: so, n: 0 }); }
+  });
+  return kq;
+}
+
+function veOSTT(ctx, stt, x, y, w, cao) {
+  stt.forEach(function (s, i) {
+    if (!s.n) return;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(x, y + i * cao, w, s.n * cao);
+    ctx.strokeRect(x, y + i * cao, w, s.n * cao);
+    ctx.fillStyle = '#1e7e34';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 13px Arial';
+    ctx.fillText(s.so, x + w / 2, y + i * cao + s.n * cao / 2);
+  });
+}
+
+function danhSTT() {
+  const tbody = document.getElementById('bangLichSuBody');
+  const ngay = function (tr) { return tr.cells[3].textContent.split('/').reverse().join('') + tr.cells[5].textContent; };
+  const rows = Array.from(tbody.rows).sort(function (a, b) {
+    return a.cells[1].textContent.localeCompare(b.cells[1].textContent, 'vi') || ngay(a).localeCompare(ngay(b));
+  });
+  rows.forEach(function (tr) {
+    tbody.appendChild(tr);
+    tr.cells[0].rowSpan = 1;
+    tr.cells[0].style.display = '';
+  });
+  const hien = rows.filter(function (tr) { return tr.style.display !== 'none'; });
+  const s = soThuTu(hien.map(function (tr) { return tr.cells[1].textContent; }));
+  hien.forEach(function (tr, i) {
+    const o = tr.cells[0];
+    o.textContent = s[i].so;
+    if (s[i].n) o.rowSpan = s[i].n;
+    else o.style.display = 'none';
+  });
+}
+
+document.querySelector('#bangLichSu th').textContent = 'STT';
+
+const layGoc = layThayDoi;
+layThayDoi = function (cacDong) {
+  const ds = layGoc(cacDong);
+  const s = soThuTu(ds.map(function (h) { return h[0]; }));
+  COT_TD.unshift('STT');
+  return ds.map(function (h, i) { return [String(s[i].so)].concat(h); });
+};
+
+const hienGoc = hienGhiChu;
+hienGhiChu = function () {
+  danhSTT();
+  hienGoc();
+  const bang = document.querySelector('#ghiChuSua table');
+  if (!bang) return;
+  const rows = Array.from(bang.rows).slice(1);
+  const s = soThuTu(rows.map(function (tr) { return tr.cells[1].textContent; }));
+  rows.forEach(function (tr, i) {
+    if (s[i].n) tr.cells[0].rowSpan = s[i].n;
+    else tr.deleteCell(0);
+  });
+};
+
+const veGoc = veBangThayDoi;
+veBangThayDoi = function (ctx, ds, tong, y0) {
+  const cao = veGoc(ctx, ds, tong, y0);
+  if (!ctx) return cao;
+  ctx.font = 'bold 13px Arial';
+  const rong = COT_TD.map(function (_, i) {
+    return Math.max.apply(null, [COT_TD].concat(ds).map(function (h) {
+      const g = h[i];
+      return ctx.measureText(typeof g === 'string' ? g : g.cu + ' → ' + g.moi).width;
+    })) + 20;
+  });
+  const w = rong[0] * tong / rong.reduce(function (a, b) { return a + b; }, 0);
+  ctx.strokeStyle = '#c99';
+  veOSTT(ctx, soThuTu(ds.map(function (h) { return h[1]; })), 1, y0 + 64, w, 28);
+};
 </script>
 </body>
 </html>
