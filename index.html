@@ -141,7 +141,7 @@
     #ketQuaCopy button { display:block; margin:0 auto 20px auto; }
     #ketQuaCopy img { display:block; margin:0 auto 16px auto; }
 
-  </style>
+  #bangLichSuBody tr.da-sua td { background: #f4b6b6; color: #8b0000 !important; } </style>
 </head>
 <body>
 
@@ -271,7 +271,7 @@
               '<td>' + dong.gioBatDau + '</td>' +
               '<td>' + dong.gioKetThuc + '</td>' +
               '<td>' + (dong.nguoiThayThe || '') + '</td>';
-            tr.dataset.dong = dong.dong; tbody.appendChild(tr);
+            tr.dataset.dong = dong.dong; if (dong.daSua === 'true') tr.classList.add('da-sua'); tbody.appendChild(tr);
           });
           document.getElementById('trangThaiLichSu').style.display = 'none';
           document.getElementById('bangLichSu').style.display = 'table';
@@ -514,7 +514,7 @@
         let x = 1;
         hang.forEach(function (chu, c) {
           const y = caoTieuDe + r * cao + 1;
-          ctx.fillStyle = r === 0 ? '#c8e6c9' : (r % 2 === 0 ? '#e8f5e9' : '#fff'); ctx.fillRect(x, y, rong[c], cao);
+          ctx.fillStyle = r === 0 ? '#c8e6c9' : (r && dong[r - 1].classList.contains('da-sua') ? '#f4b6b6' : r % 2 === 0 ? '#e8f5e9' : '#fff'); ctx.fillRect(x, y, rong[c], cao);
           ctx.strokeRect(x, y, rong[c], cao);
           ctx.fillStyle = '#1e7e34';
           ctx.font = (r === 0 ? 'bold ' : '') + '14px Arial';
