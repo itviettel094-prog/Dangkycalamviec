@@ -178,7 +178,7 @@
   Từ <input type="date" id="tuNgay" onchange="locBang()">
   đến <input type="date" id="denNgay" onchange="locBang()">
   <button onclick="copyBang()">Copy bảng</button>
-  <button onclick="guiZalo()" style="background:#0068ff">💬 Gửi Zalo</button>
+  <button id="btnGuiZalo" onclick="guiZalo()" style="background:#0068ff">💬 Gửi Zalo</button>
 </div>
 <div id="ketQuaCopy"></div>
 <div id="trangThaiLichSu">Đang tải lịch sử...</div>
@@ -221,7 +221,9 @@
       };
     }
     const google = { script: { get run() { return taoRun(); } } };
-
+if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+  document.getElementById('btnGuiZalo').style.display = 'none';
+}
     google.script.run.withSuccessHandler(khoiTao).getCauHinh();
     if (location.hash.indexOf('#ls') === 0) {
       const p = location.hash.split(',');
